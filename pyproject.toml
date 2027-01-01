@@ -11,7 +11,7 @@ dependencies = [
     "psycopg[binary]>=3.2,<4",
     "whitenoise>=6.8,<7",
     "gunicorn>=23,<24",
-    "sentry-sdk>=2.20,<3",
+    "sentry-sdk>=2.20,<4",
 ]
 
 [dependency-groups]
