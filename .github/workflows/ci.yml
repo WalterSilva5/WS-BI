@@ -1,0 +1,133 @@
+name: CI
+
+on:
+  push:
+    branches: [master, main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  qualidade:
+    name: Lint e formatação
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          version: "0.13.15"
+          enable-cache: true
+      - name: Instalar dependências
+        run: uv sync --frozen --all-groups
+      - name: Ruff lint
+        run: uv run ruff check .
+      - name: Ruff format
+        run: uv run ruff format --check .
+
+  testes:
+    name: Testes (SQLite)
+    runs-on: ubuntu-latest
+    env:
+      DJANGO_ENV: test
+      DJANGO_DEBUG: "false"
+      DJANGO_SECRET_KEY: ci-chave-de-teste-apenas-para-github-actions-nao-usar-em-producao
+      DJANGO_ALLOWED_HOSTS: testserver,localhost,127.0.0.1
+      DJANGO_LOG_LEVEL: WARNING
+      DATABASE_URL: "sqlite:///:memory:"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          version: "0.13.15"
+          enable-cache: true
+      - name: Instalar dependências
+        run: uv sync --frozen --all-groups
+      - name: Migrações pendentes
+        run: uv run python manage.py makemigrations --check --dry-run
+      - name: System check
+        run: uv run python manage.py check
+      - name: Pytest com cobertura
+        run: uv run pytest --cov --cov-report=term --cov-fail-under=80
+
+  postgres:
+    name: Migrações e deploy check (PostgreSQL 17)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: wsbi
+          POSTGRES_USER: wsbi
+          POSTGRES_PASSWORD: wsbi_ci_placeholder
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U wsbi -d wsbi"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DJANGO_ENV: production
+      DJANGO_DEBUG: "false"
+      DJANGO_SECRET_KEY: "ci-chave-de-producao-simulada-com-mais-de-cinquenta-caracteres-1234567890!@"
+      DJANGO_ALLOWED_HOSTS: wsbi.homologacao.invalid
+      DATABASE_URL: "postgres://wsbi:wsbi_ci_placeholder@localhost:5432/wsbi"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          version: "0.13.15"
+          enable-cache: true
+      - name: Instalar dependências
+        run: uv sync --frozen --all-groups
+      - name: Migrações do zero em PostgreSQL
+        run: uv run python manage.py migrate --noinput
+      - name: Verificar ausência de migrações pendentes
+        run: uv run python manage.py makemigrations --check --dry-run
+      - name: Check --deploy
+        run: uv run python manage.py check --deploy
+      - name: Testes também em PostgreSQL
+        env:
+          DJANGO_ENV: test
+          DJANGO_SECRET_KEY: "ci-chave-de-teste-apenas-para-postgres-nao-usar-em-producao"
+          DJANGO_ALLOWED_HOSTS: "testserver,localhost,127.0.0.1"
+          DATABASE_URL: "postgres://wsbi:wsbi_ci_placeholder@localhost:5432/wsbi"
+        run: uv run pytest -q
+
+  seguranca:
+    name: Auditoria de dependências e segredos
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: astral-sh/setup-uv@v5
+        with:
+          version: "0.13.15"
+          enable-cache: true
+      - name: Exportar dependências e rodar pip-audit
+        run: |
+          uv export --frozen --no-dev --no-emit-project --format requirements-txt -o /tmp/requirements.txt
+          uvx pip-audit -r /tmp/requirements.txt
+      - name: Gitleaks
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_CONFIG: .gitleaks.toml
+
+  imagem:
+    name: Build da imagem Docker
+    runs-on: ubuntu-latest
+    needs: [qualidade, testes]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: docker build -t wsbi:ci .

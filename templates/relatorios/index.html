@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Relatórios{% endblock %}
+{% block content %}
+<h1 class="h3 mb-1">Relatórios</h1>
+<p class="text-muted mb-4">Selecione um relatório disponível.</p>
+<div class="row g-3">
+  <div class="col-12 col-md-6 col-xl-4">
+    <a class="card card-relatorio shadow-sm h-100 text-decoration-none" href="{% url 'relatorios_vendas_por_vendedor' %}">
+      <div class="card-body">
+        <h2 class="h5 text-primary">Vendas por vendedor</h2>
+        <p class="text-muted mb-0">Série de vendas por dia ou por mês para um vendedor em um período.</p>
+      </div>
+    </a>
+  </div>
+</div>
+{% endblock %}

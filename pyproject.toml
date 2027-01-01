@@ -1,0 +1,65 @@
+[project]
+name = "wsbi"
+version = "1.0.0"
+description = "WS-BI — painel de Business Intelligence de vendas do ecossistema Frinex"
+readme = "README.md"
+requires-python = ">=3.13,<3.15"
+license = { file = "LICENSE" }
+dependencies = [
+    "django>=5.2,<5.3",
+    "dj-database-url>=2.3,<3",
+    "psycopg[binary]>=3.2,<4",
+    "whitenoise>=6.8,<7",
+    "gunicorn>=23,<24",
+    "sentry-sdk>=2.20,<3",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3,<10",
+    "pytest-django>=4.9,<5",
+    "pytest-cov>=6,<8",
+    "ruff>=0.8,<1",
+]
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "core.settings"
+python_files = ["test_*.py", "tests.py"]
+testpaths = ["accounts", "vendas", "relatorios", "integracoes", "core"]
+addopts = "-ra --strict-markers"
+filterwarnings = ["error::django.utils.deprecation.RemovedInDjango60Warning"]
+
+[tool.coverage.run]
+source = ["accounts", "vendas", "relatorios", "integracoes", "core"]
+omit = ["*/migrations/*", "*/tests/*"]
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true
+exclude_lines = [
+    "pragma: no cover",
+    "if TYPE_CHECKING:",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+exclude = ["legacy", "static", "staticfiles", ".venv", "docs"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "S", "DJ", "C4", "SIM", "RUF"]
+ignore = [
+    "S101",  # asserts são esperados em testes
+    "RUF001", "RUF002", "RUF003",  # pontuação/aspas tipográficas em pt-BR
+]
+
+[tool.ruff.lint.per-file-ignores]
+"**/settings.py" = ["S105"]
+"**/tests/*" = ["S105", "S106", "S108", "S311", "DJ001"]
+"**/migrations/*" = ["RUF012", "E501"]
+"vendas/models.py" = ["DJ001", "RUF012"]
+"conftest.py" = ["S105", "S106"]
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"

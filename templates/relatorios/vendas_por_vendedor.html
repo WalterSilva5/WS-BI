@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+{% load static formatacao %}
+{% block title %}Vendas por vendedor{% endblock %}
+{% block content %}
+<nav aria-label="Trilha de navegação" class="mb-2">
+  <ol class="breadcrumb small mb-0">
+    <li class="breadcrumb-item"><a href="{% url 'relatorios' %}">Relatórios</a></li>
+    <li class="breadcrumb-item active" aria-current="page">Vendas por vendedor</li>
+  </ol>
+</nav>
+<h1 class="h3 mb-1">Vendas por vendedor</h1>
+<p class="text-muted mb-4">Escolha o vendedor, o período e o agrupamento desejado.</p>
+
+<div class="card shadow-sm mb-4">
+  <div class="card-body">
+    <form method="post" action="{% url 'relatorios_vendas_por_vendedor' %}" novalidate>
+      {% csrf_token %}
+      {% if form.non_field_errors %}
+        <div class="alert alert-danger" role="alert">
+          {% for erro in form.non_field_errors %}{{ erro }}{% endfor %}
+        </div>
+      {% endif %}
+      <div class="row g-3">
+        <div class="col-12 col-lg-4">
+          <label for="{{ form.vendedor.id_for_label }}" class="form-label">{{ form.vendedor.label }}</label>
+          {{ form.vendedor }}
+          {% for erro in form.vendedor.errors %}
+            <div class="invalid-feedback d-block">{{ erro }}</div>
+          {% endfor %}
+        </div>
+        <div class="col-12 col-sm-6 col-lg-2">
+          <label for="{{ form.data_inicial.id_for_label }}" class="form-label">{{ form.data_inicial.label }}</label>
+          {{ form.data_inicial }}
+          {% for erro in form.data_inicial.errors %}
+            <div class="invalid-feedback d-block">{{ erro }}</div>
+          {% endfor %}
+        </div>
+        <div class="col-12 col-sm-6 col-lg-2">
+          <label for="{{ form.data_final.id_for_label }}" class="form-label">{{ form.data_final.label }}</label>
+          {{ form.data_final }}
+          {% for erro in form.data_final.errors %}
+            <div class="invalid-feedback d-block">{{ erro }}</div>
+          {% endfor %}
+        </div>
+        <div class="col-12 col-sm-6 col-lg-2">
+          <label for="{{ form.agrupar.id_for_label }}" class="form-label">{{ form.agrupar.label }}</label>
+          {{ form.agrupar }}
+          {% for erro in form.agrupar.errors %}
+            <div class="invalid-feedback d-block">{{ erro }}</div>
+          {% endfor %}
+        </div>
+        <div class="col-12 col-sm-6 col-lg-2 d-flex align-items-end">
+          <button type="submit" class="btn btn-primary w-100">Gerar relatório</button>
+        </div>
+      </div>
+      <p class="form-text mt-2 mb-0">Período máximo permitido: 366 dias (configurável por ambiente).</p>
+    </form>
+  </div>
+</div>
+
+{% if resultado %}
+  <div class="card shadow-sm">
+    <div class="card-header bg-white d-flex flex-wrap justify-content-between align-items-center gap-2">
+      <div>
+        <h2 class="h5 mb-0">{{ resultado.vendedor_nome }} <span class="text-muted fw-normal">(código {{ resultado.vendedor_codigo }})</span></h2>
+        <span class="small text-muted">{{ resultado.data_inicial }} a {{ resultado.data_final }} · agrupamento por {{ resultado.agrupamento }}</span>
+      </div>
+      <div class="text-end">
+        <div class="small text-muted text-uppercase">Total do período</div>
+        <div class="fs-4 fw-semibold">{{ resultado.total|moeda_br }}</div>
+      </div>
+    </div>
+    <div class="card-body">
+      <div id="estado-vazio-relatorio" class="alert alert-light border small {% if resultado.itens %}d-none{% endif %}" role="status">
+        Nenhuma venda encontrada para o vendedor e período selecionados.
+      </div>
+      <div id="grafico-relatorio" class="grafico" role="img" aria-label="Gráfico de linha de vendas por vendedor no período"></div>
+      <noscript><p class="small text-muted">Ative o JavaScript para visualizar o gráfico; os dados estão na tabela abaixo.</p></noscript>
+      <div class="table-responsive mt-3">
+        <table class="table table-sm align-middle mb-0" id="tabela-relatorio">
+          <caption class="visually-hidden">Vendas por período</caption>
+          <thead>
+            <tr>
+              <th scope="col">{% if resultado.agrupamento == "mes" %}Mês{% else %}Dia{% endif %}</th>
+              <th scope="col" class="text-end">Valor</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for item in resultado.itens %}
+              <tr><td>{{ item.rotulo_br }}</td><td class="text-end">{{ item.valor|moeda_br }}</td></tr>
+            {% empty %}
+              <tr><td colspan="2" class="text-muted">Sem dados.</td></tr>
+            {% endfor %}
+          </tbody>
+          <tfoot>
+            <tr class="fw-semibold"><td>Total</td><td class="text-end">{{ resultado.total|moeda_br }}</td></tr>
+          </tfoot>
+        </table>
+      </div>
+    </div>
+  </div>
+  {{ resultado|json_script:"dados-relatorio" }}
+{% endif %}
+{% endblock %}
+{% block scripts %}
+{% if resultado %}
+<script src="{% static 'vendor/echarts.min.js' %}" defer></script>
+<script src="{% static 'js/relatorio.js' %}" defer></script>
+{% endif %}
+{% endblock %}

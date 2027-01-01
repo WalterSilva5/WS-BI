@@ -1,0 +1,17 @@
+# Regras do gitleaks para o WS-BI.
+# As exclusões abaixo são temporárias e existem apenas enquanto a rotação de
+# credenciais e a limpeza do histórico Git (pendência de infraestrutura/dono do
+# repositório) não forem executadas. Nunca adicione caminhos de código novo aqui.
+title = "WS-BI gitleaks config"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Artefatos legados arquivados para referência/paridade (remover após rotação e limpeza do histórico)"
+paths = [
+  '''^legacy/''',
+  '''(^|/)docs/dados\.txt$''',
+  '''(^|/)app/views/viewsTelas/relatorios\.py$''',
+  '''(^|/)wsbi/settings\.py$''',
+]

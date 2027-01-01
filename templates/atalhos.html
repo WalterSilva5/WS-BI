@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Atalhos{% endblock %}
+{% block content %}
+<h1 class="h3 mb-1">Atalhos</h1>
+<p class="text-muted mb-4">Links institucionais configurados para este ambiente.</p>
+
+{% if atalhos %}
+  <div class="row g-3">
+    {% for atalho in atalhos %}
+      <div class="col-12 col-sm-6 col-xl-4">
+        <a href="{{ atalho.url }}" target="_blank" rel="noopener noreferrer"
+           class="card card-atalho shadow-sm h-100 text-decoration-none">
+          <div class="card-body d-flex align-items-center gap-3">
+            <img src="{% static atalho.icone %}" alt="" width="48" height="48" class="atalho-icone">
+            <div>
+              <span class="d-block fw-semibold">{{ atalho.nome }}</span>
+              <span class="d-block small text-muted">{{ atalho.descricao }}</span>
+            </div>
+          </div>
+        </a>
+      </div>
+    {% endfor %}
+  </div>
+{% else %}
+  <div class="alert alert-light border" role="status">
+    Nenhum atalho configurado neste ambiente.
+  </div>
+{% endif %}
+{% endblock %}
