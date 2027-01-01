@@ -10,7 +10,7 @@ dependencies = [
     "dj-database-url>=2.3,<3",
     "psycopg[binary]>=3.2,<4",
     "whitenoise>=6.8,<7",
-    "gunicorn>=23,<24",
+    "gunicorn>=23,<28",
     "sentry-sdk>=2.20,<3",
 ]
 
