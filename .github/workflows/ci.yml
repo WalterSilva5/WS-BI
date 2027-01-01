@@ -118,7 +118,7 @@ jobs:
           uv export --frozen --no-dev --no-emit-project --format requirements-txt -o /tmp/requirements.txt
           uvx pip-audit -r /tmp/requirements.txt
       - name: Gitleaks
-        uses: gitleaks/gitleaks-action@v2
+        uses: gitleaks/gitleaks-action@v3
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITLEAKS_CONFIG: .gitleaks.toml
