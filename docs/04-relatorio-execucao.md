@@ -12,13 +12,13 @@
 | Dimensão | Resultado |
 |---|---|
 | Stack | Python 3.14.10, Django 5.2.20 LTS, PostgreSQL (psycopg 3), Gunicorn, WhiteNoise, Bootstrap 5.3 + HTMX 2 + ECharts 5 locais, `uv` (`pyproject.toml` + `uv.lock`) |
-| Testes | **125 testes** verdes em SQLite em memória e **125** verdes em PostgreSQL 18.7 local (migrações do zero) |
-| Cobertura | **91%** nos módulos novos (`accounts`, `vendas`, `relatorios`, `integracoes`, `core`); gate de 80% no CI |
+| Testes | **125 testes** verdes em SQLite em memória e **125** verdes em PostgreSQL 18.7 local (migrações do zero); após a continuidade WSBI-17: **189 testes** verdes em SQLite (seção 10) |
+| Cobertura | **91%** nos módulos novos (`accounts`, `vendas`, `relatorios`, `integracoes`, `core`); gate de 80% no CI; após a continuidade WSBI-17: **92%** |
 | Qualidade | `ruff check .` limpo; `ruff format --check .` limpo (68 arquivos); `manage.py check` limpo; `manage.py check --deploy` limpo com `DJANGO_ENV=production`; `makemigrations --check --dry-run` sem alterações |
 | Containers | `docker build` OK; `docker compose up` com PostgreSQL 17 OK: `/healthz` 200, `/readyz` 200 (banco ok), estáticos com manifest servidos (CSS 200), grupos criados |
 | Segurança | Nenhum segredo novo no código; configuração por ambiente; auth/RBAC; CSRF; cookies; CSP/headers; rate limit login; logs JSON sem PII; Sentry com scrubbing; auditoria de relatório sem PII |
 | Auditoria de dependências | `pip-audit` sem vulnerabilidades conhecidas no export de produção |
-| Backlog | Todos os itens P0/P1 implementados e validados localmente; WSBI-01 (rotação/histórico Git), WSBI-03 (acesso real ao `frinexbi`/API) e itens infra WSBI-20/21/22 ficam pendentes por dependerem de ambiente/decisão; P2: WSBI-18/19 concluídos, WSBI-17 pendente (decisão de produto) |
+| Backlog | Todos os itens P0/P1 implementados e validados localmente; WSBI-01 (rotação/histórico Git), WSBI-03 (acesso real ao `frinexbi`/API) e itens infra WSBI-20/21/22 ficam pendentes por dependerem de ambiente/decisão; P2: WSBI-17/18/19 concluídos (WSBI-17 com premissas de fonte local documentadas na seção 10) |
 
 ---
 
@@ -68,7 +68,7 @@
 
 - **WSBI-18 (concluído):** `/atalhos` lê URLs de `WSBI_ATALHO_POLIBRAS_URL`/`WSBI_ATALHO_SITEF_URL` (e nomes por env), valida esquema `http(s)`, usa `target="_blank"` + `rel="noopener noreferrer"`, reaproveita ícones locais; estado vazio quando nada configurado.
 - **WSBI-19 (concluído):** rotas/telas vazias e navegação quebrada removidas; menu só com rotas funcionais.
-- **WSBI-17 (pendente):** alertas de vencimento e metas exigem definição de escopo/fonte (decisão de produto); removidos da UI, sem models/ETL mockados.
+- **WSBI-17 (concluído na continuidade — ver seção 10):** metas de vendas por vendedor/período e alertas de vencimento de produtos com catálogo local, telas próprias e testes; integração automática com catálogo/ERP real fica fora de escopo até existir fonte confirmada.
 
 ### F5 — Produção e entrega (o que é possível preparar no repositório)
 
@@ -251,7 +251,7 @@ No changes detected
 | WSBI-01 | Rotação de credenciais legadas, limpeza do histórico Git, remoção de `docs/dados.txt`/`legacy/` | Exige ação do dono do repositório/banco e autorização para reescrever histórico; instrução explícita de não apagar documentos de `docs/` nem reescrever Git. Nenhum segredo novo foi introduzido. |
 | WSBI-03 | Inspeção real do schema/volume do `frinexbi`, contrato real da API `:8920`, decisões de produto (alertas/metas/ferramentas), SSO e LGPD | Sem acesso à rede/banco legados ou decisão de negócio neste ambiente; suposições e roteiro em `docs/descoberta-fontes.md`. |
 | WSBI-09 | Execução real do ETL contra `frinexbi` com reconciliação de produção | Depende de acesso ao banco legado e usuário somente leitura; comando validado com fixtures/mocks. |
-| WSBI-17 | Alertas de produtos a vencer (30 dias) e metas | P2 dependente de decisão de produto e fonte de dados; critério alternativo (remoção da UI) aplicado. |
+| WSBI-17 | Alertas de produtos a vencer (30 dias) e metas | Concluído na continuidade (seção 10) com premissas de fonte local; integração com catálogo/ERP real permanece fora de escopo até confirmação de fonte. |
 | WSBI-20 | Nginx/TLS real, backup automático criptografado, restore testado, publicação em registry | Infraestrutura não disponível; Dockerfile/Compose/healthchecks validados localmente e runbook documentado. |
 | WSBI-21 | Monitoramento/alertas centralizados e política LGPD formal | Depende de infraestrutura de observabilidade e jurídico/DPO; controles técnicos (logs JSON, Sentry scrubbing, auditoria sem PII, headers/CSP, check --deploy) implementados. |
 | WSBI-22 | Cutover, corrida paralela, redirecionamento de URLs legadas e descomissionamento | Depende de homologação/produção, aprovação e janela acordada; rota legada do relatório já redirecionada e runbook preparado. |
@@ -276,3 +276,76 @@ No changes detected
 ## 9. Encerramento
 
 A reconstrução do WS-BI conforme o plano foi concluída no working tree, sem commits. O MVP funcional (dashboard real, APIs autenticadas, relatório seguro com paridade, ETL idempotente, auth/RBAC, layout pt-BR local, Docker/CI/observabilidade) está implementado e validado por 125 testes em dois bancos, lint/format/checks limpos, build e compose funcionais. As pendências registradas no backlog e neste relatório são de natureza operacional/ambiental (acesso ao legado real, infraestrutura de produção, rotação de credenciais) ou decisão de produto (módulos P2).
+
+---
+
+## 10. Continuidade — WSBI-17 (metas de vendas e alertas de vencimento)
+
+Implementação autocontida dos módulos P2 que estavam pendentes por decisão de produto/fonte de dados, adotando os defaults mais sensatos e registrando as premissas abaixo. Nada do legado (`legacy/`) foi alterado.
+
+### 10.1 O que foi adicionado
+
+- **Modelos (app `vendas`, migração `vendas/migrations/0002_metavenda_produtovencimento.py`):**
+  - `MetaVenda`: FK `PROTECT` para `Vendedor` (`related_name="metas"`), `data_inicial`/`data_final` (`DateField`, período inclusivo), `valor_meta` (`Decimal(14,2)`), timestamps; `UniqueConstraint(vendedor, data_inicial, data_final)`; checks de banco para período válido (`data_final >= data_inicial`) e meta positiva (`valor_meta > 0`); validação equivalente em `clean()`.
+  - `ProdutoVencimento`: catálogo local mínimo com `nome`, `lote` opcional, FK `PROTECT` opcional para `Filial` (`null=True, blank=True`), `quantidade` (`PositiveIntegerField >= 1`), `data_validade` indexada e timestamps.
+- **Serviços:**
+  - `vendas/metas.py`: `progresso_meta` (realizado = `Sum(valor)` de `VendaDiariaVendedor` do vendedor no período, em `Decimal`/half-up), `listar_metas_com_progresso` (uma única consulta com `Subquery`/`Coalesce`, sem N+1) e `contar_metas`.
+  - `vendas/alertas.py`: `classificar_validade` (`vencido`, `vence_hoje`, `a_vencer` em 1–30 dias e `ok` acima de 30 dias), `listar_produtos_vencimento` e `resumo_alertas` (contagens para cards).
+- **Formulários (`vendas/forms.py`):** `FormularioMetaVenda` (vendedor ativo, datas ISO, `data_inicial <= data_final`, meta > 0, bloqueio de meta duplicada no mesmo período e preservação do vendedor atual na edição mesmo se inativado) e `FormularioProdutoVencimento` (nome obrigatório, lote/filial opcionais, quantidade >= 1, data ISO). Mensagens em pt-BR.
+- **Telas pt-BR (`templates/vendas/`):**
+  - `metas.html`: tabela com vendedor, período, realizado, meta, `% atingido`, situação (meta atingida / em andamento / sem vendas no período), ações de gestão e estado vazio.
+  - `meta_form.html` e `meta_confirmar_exclusao.html`.
+  - `alertas_vencimento.html`: cards de vencidos/vencem hoje/a vencer em até 30 dias, tabela de itens em alerta com classificação e estado vazio.
+  - `produtos_vencimento.html` (lista completa, inclusive itens `OK`, com classificação), `produto_form.html` e `produto_confirmar_exclusao.html`.
+  - `templates/base.html`: itens de navegação **Metas** e **Alertas**; `templates/dashboard.html`: cards/links funcionais para `/metas` e `/alertas-vencimento` com contagens reais (metas cadastradas e resumo de alertas).
+- **Views/rotas (`vendas/views.py`, `vendas/urls.py`):** CRUD de metas e de produtos/validades, telas de alertas e lista de produtos; confirmação de exclusão por GET + exclusão via POST com CSRF.
+- **RBAC (`accounts/decorators.py`, `accounts/signals.py`):** novo decorator `perfil_gestao` (superusuário ou grupos `gestor`/`admin`) e helper `pode_gerenciar`; leitura de Metas/Alertas/Produtos liberada a `perfil_negocio` (`leitor`/`gestor`/`admin`); cadastro/edição/exclusão restrito a `gestor`/`admin`; `post_migrate` passa a atribuir permissões dos novos modelos (`leitor`/`gestor` apenas `view_*`; `admin` todas). O `/admin/` Django continua restrito a superusuário ou `is_staff` + grupo `admin`.
+- **Admin (`vendas/admin.py`):** `MetaVenda` e `ProdutoVencimento` registrados no `WSBIAdminSite` com `list_display`, filtros, busca, `date_hierarchy` e autocomplete.
+- **Dashboard (`relatorios/views.py`):** contexto inclui `alertas_resumo` e `total_metas` para os cards/links.
+
+### 10.2 Rotas
+
+| Método | Rota | Acesso | Função |
+|---|---|---|---|
+| GET | `/metas` | leitor/gestor/admin | Progresso das metas (realizado x meta x %) |
+| GET/POST | `/metas/nova` | gestor/admin | Cadastrar meta |
+| GET/POST | `/metas/<id>/editar` | gestor/admin | Editar meta |
+| GET/POST | `/metas/<id>/excluir` | gestor/admin | Confirmar/excluir meta |
+| GET | `/alertas-vencimento` | leitor/gestor/admin | Itens vencidos e vencendo em até 30 dias |
+| GET | `/produtos-vencimento` | leitor/gestor/admin | Lista completa de itens cadastrados |
+| GET/POST | `/produtos-vencimento/novo` | gestor/admin | Cadastrar item |
+| GET/POST | `/produtos-vencimento/<id>/editar` | gestor/admin | Editar item |
+| GET/POST | `/produtos-vencimento/<id>/excluir` | gestor/admin | Confirmar/excluir item |
+
+As rotas também respondem com barra final. A rota legada `/alertas` continua retornando 404 (não reintroduz o placeholder removido em WSBI-19); a nova tela usa `/alertas-vencimento`.
+
+### 10.3 Premissas adotadas (decisões de produto/fonte)
+
+1. **Metas:** período fechado por `data_inicial`/`data_final` (datas inclusivas), permitindo meta mensal, semanal ou customizada; não há meta global por filial nesta entrega (metas são por vendedor, como no enunciado).
+2. **Cálculo do progresso:** realizado = soma de `VendaDiariaVendedor.valor` do vendedor no período, com arredondamento half-up em 2 casas; percentual com 1 casa half-up (`realizado / meta * 100`), podendo ultrapassar 100%; situação `atingida` quando `realizado >= meta`, `parcial` quando `0 < realizado < meta` e `nao_iniciada` quando não há vendas no período.
+3. **Alertas de vencimento:** como o legado/BI não possui catálogo de produtos com validade, foi criado um catálogo local mínimo (`ProdutoVencimento`) preenchido manualmente pelas telas/admin; não há integração automática com ERP/`frinexbi` nesta entrega.
+4. **Janela de alerta:** 30 dias corridos contados a partir da data de negócio (`timezone.localdate()`, `America/Sao_Paulo`). Classificação: `vencido` (validade < hoje), `vence_hoje` (== hoje), `a_vencer` (1 a 30 dias, incluindo as bordas 29 e 30) e `ok` (> 30 dias). Itens `ok` aparecem apenas na lista completa de produtos, não na tela de Alertas.
+5. **Filial no produto:** vínculo opcional (`PROTECT`) ao modelo `Filial` existente; itens sem filial representam estoque geral. Quantidade mínima 1.
+6. **RBAC:** `leitor` visualiza, `gestor` e `admin` gerenciam cadastros; superusuário acessa tudo. Permissões de modelo continuam sincronizadas via migração/`post_migrate`.
+7. **Dados reais:** nenhum valor mockado; metas usam as vendas reais de `VendaDiariaVendedor` e os alertas usam os itens cadastrados com `data_validade`.
+
+### 10.4 Evidências de validação (continuidade)
+
+```text
+$ uv run pytest -q --cov --cov-report=term
+189 passed in 12.55s
+TOTAL                                           1544    118    92%
+
+$ uv run ruff check .
+All checks passed!
+$ uv run ruff format --check .
+76 files already formatted
+$ uv run python manage.py check
+System check identified no issues (0 silenced).
+$ uv run python manage.py makemigrations --check --dry-run
+No changes detected
+```
+
+Foram adicionados **64 testes** (`vendas/tests/test_metas.py` e `vendas/tests/test_alertas.py`) cobrindo cálculo de progresso (meta atingida, parcial, período sem vendas, excedida, arredondamento e consulta única sem N+1), classificação de validade (bordas 29/30/31, hoje e vencido), estados vazios, CRUD, validação de formulários, CSRF, RBAC por perfil (leitor/gestor/admin/superusuário), links de dashboard/navegação e registro no admin.
+
+Arquivos novos/alterados nesta continuidade: `vendas/models.py`, `vendas/migrations/0002_metavenda_produtovencimento.py`, `vendas/metas.py`, `vendas/alertas.py`, `vendas/forms.py`, `vendas/views.py`, `vendas/urls.py`, `vendas/admin.py`, `vendas/tests/test_metas.py`, `vendas/tests/test_alertas.py`, `accounts/decorators.py`, `accounts/signals.py`, `core/urls.py`, `core/templatetags/formatacao.py`, `relatorios/views.py`, `templates/base.html`, `templates/dashboard.html`, `templates/vendas/*.html`, `docs/02-backlog-priorizado.md`, `docs/04-relatorio-execucao.md`, `README.md`.

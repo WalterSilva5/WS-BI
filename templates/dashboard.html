@@ -53,6 +53,29 @@
   </div>
 </div>
 
+<div class="row g-3 mb-3">
+  <div class="col-12 col-md-6">
+    <a class="card card-relatorio shadow-sm h-100 text-decoration-none" href="{% url 'metas' %}">
+      <div class="card-body">
+        <h2 class="h6 text-primary">Metas de vendas</h2>
+        <p class="text-muted mb-0">
+          {{ total_metas }} meta{{ total_metas|pluralize }} cadastrada{{ total_metas|pluralize }} · acompanhe realizado, meta e percentual atingido por vendedor.
+        </p>
+      </div>
+    </a>
+  </div>
+  <div class="col-12 col-md-6">
+    <a class="card card-relatorio shadow-sm h-100 text-decoration-none" href="{% url 'alertas_vencimento' %}">
+      <div class="card-body">
+        <h2 class="h6 text-primary">Alertas de vencimento</h2>
+        <p class="text-muted mb-0">
+          Vencidos: {{ alertas_resumo.vencidos }} · Vencem hoje: {{ alertas_resumo.vencem_hoje }} · A vencer em até 30 dias: {{ alertas_resumo.a_vencer }}.
+        </p>
+      </div>
+    </a>
+  </div>
+</div>
+
 <div class="row g-3">
   <div class="col-12 col-xl-6">
     <section class="card shadow-sm h-100" aria-labelledby="titulo-grafico-vendedor">

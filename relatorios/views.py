@@ -12,6 +12,8 @@ from django.views.decorators.http import require_http_methods
 from accounts.decorators import perfil_negocio
 from relatorios.api import parse_data_parametro, registrar_auditoria_relatorio
 from relatorios.forms import FormularioRelatorio
+from vendas import alertas as vendas_alertas
+from vendas import metas as vendas_metas
 from vendas import services
 
 
@@ -30,6 +32,8 @@ def dashboard(request):
         "data_br": data.strftime("%d/%m/%Y"),
         "resumo_vendedor": resumo_vendedor,
         "resumo_filial": resumo_filial,
+        "alertas_resumo": vendas_alertas.resumo_alertas(),
+        "total_metas": vendas_metas.contar_metas(),
         "dados_iniciais": {
             "data": data.isoformat(),
             "polling_segundos": settings.WSBI_DASHBOARD_POLLING_SECONDS,

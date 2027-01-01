@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}Excluir produto{% endblock %}
+{% block content %}
+<nav aria-label="Trilha de navegação" class="mb-2">
+  <ol class="breadcrumb small mb-0">
+    <li class="breadcrumb-item"><a href="{% url 'produtos_vencimento' %}">Produtos e validades</a></li>
+    <li class="breadcrumb-item active" aria-current="page">Excluir produto</li>
+  </ol>
+</nav>
+<h1 class="h3 mb-1">Excluir produto</h1>
+<p class="text-muted mb-4">Confirme a exclusão do item abaixo.</p>
+
+<div class="card shadow-sm">
+  <div class="card-body">
+    <dl class="row mb-4">
+      <dt class="col-sm-3">Produto</dt>
+      <dd class="col-sm-9">{{ produto.nome }}</dd>
+      <dt class="col-sm-3">Lote</dt>
+      <dd class="col-sm-9">{{ produto.lote|default:"—" }}</dd>
+      <dt class="col-sm-3">Filial</dt>
+      <dd class="col-sm-9">{% if produto.filial %}{{ produto.filial.nome }}{% else %}—{% endif %}</dd>
+      <dt class="col-sm-3">Quantidade</dt>
+      <dd class="col-sm-9">{{ produto.quantidade }}</dd>
+      <dt class="col-sm-3">Validade</dt>
+      <dd class="col-sm-9">{{ produto.data_validade|date:"d/m/Y" }}</dd>
+    </dl>
+    <form method="post" action="{% url 'produto_excluir' produto.pk %}">
+      {% csrf_token %}
+      <button type="submit" class="btn btn-danger">Excluir produto</button>
+      <a class="btn btn-outline-secondary" href="{% url 'produtos_vencimento' %}">Cancelar</a>
+    </form>
+  </div>
+</div>
+{% endblock %}

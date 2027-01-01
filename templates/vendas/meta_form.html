@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}{{ titulo }}{% endblock %}
+{% block content %}
+<nav aria-label="Trilha de navegação" class="mb-2">
+  <ol class="breadcrumb small mb-0">
+    <li class="breadcrumb-item"><a href="{% url 'metas' %}">Metas</a></li>
+    <li class="breadcrumb-item active" aria-current="page">{{ titulo }}</li>
+  </ol>
+</nav>
+<h1 class="h3 mb-1">{{ titulo }}</h1>
+<p class="text-muted mb-4">Informe o vendedor, o período e o valor da meta em reais.</p>
+
+<div class="card shadow-sm">
+  <div class="card-body">
+    <form method="post" novalidate>
+      {% csrf_token %}
+      {% if form.non_field_errors %}
+        <div class="alert alert-danger" role="alert">
+          {% for erro in form.non_field_errors %}{{ erro }}{% endfor %}
+        </div>
+      {% endif %}
+      <div class="row g-3">
+        <div class="col-12 col-lg-4">
+          <label for="{{ form.vendedor.id_for_label }}" class="form-label">{{ form.vendedor.label }}</label>
+          {{ form.vendedor }}
+          {% for erro in form.vendedor.errors %}
+            <div class="invalid-feedback d-block">{{ erro }}</div>
+          {% endfor %}
+        </div>
+        <div class="col-12 col-sm-6 col-lg-3">
+          <label for="{{ form.data_inicial.id_for_label }}" class="form-label">{{ form.data_inicial.label }}</label>
+          {{ form.data_inicial }}
+          {% for erro in form.data_inicial.errors %}
+            <div class="invalid-feedback d-block">{{ erro }}</div>
+          {% endfor %}
+        </div>
+        <div class="col-12 col-sm-6 col-lg-3">
+          <label for="{{ form.data_final.id_for_label }}" class="form-label">{{ form.data_final.label }}</label>
+          {{ form.data_final }}
+          {% for erro in form.data_final.errors %}
+            <div class="invalid-feedback d-block">{{ erro }}</div>
+          {% endfor %}
+        </div>
+        <div class="col-12 col-sm-6 col-lg-2">
+          <label for="{{ form.valor_meta.id_for_label }}" class="form-label">{{ form.valor_meta.label }}</label>
+          {{ form.valor_meta }}
+          {% for erro in form.valor_meta.errors %}
+            <div class="invalid-feedback d-block">{{ erro }}</div>
+          {% endfor %}
+        </div>
+      </div>
+      <div class="d-flex flex-wrap gap-2 mt-4">
+        <button type="submit" class="btn btn-primary">Salvar meta</button>
+        <a class="btn btn-outline-secondary" href="{% url 'metas' %}">Cancelar</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

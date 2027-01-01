@@ -11,6 +11,7 @@ urlpatterns = [
     path("readyz", core_views.readyz, name="readyz"),
     path("", include("accounts.urls")),
     path("", include("integracoes.urls")),
+    path("", include("vendas.urls")),
     path("relatorios/", include("relatorios.urls")),
     path("", include("relatorios.urls_dashboard")),
 ]

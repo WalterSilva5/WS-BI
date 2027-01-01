@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% load formatacao %}
+{% block title %}Excluir meta{% endblock %}
+{% block content %}
+<nav aria-label="Trilha de navegação" class="mb-2">
+  <ol class="breadcrumb small mb-0">
+    <li class="breadcrumb-item"><a href="{% url 'metas' %}">Metas</a></li>
+    <li class="breadcrumb-item active" aria-current="page">Excluir meta</li>
+  </ol>
+</nav>
+<h1 class="h3 mb-1">Excluir meta</h1>
+<p class="text-muted mb-4">Confirme a exclusão da meta abaixo. Esta ação não remove as vendas do vendedor.</p>
+
+<div class="card shadow-sm">
+  <div class="card-body">
+    <dl class="row mb-4">
+      <dt class="col-sm-3">Vendedor</dt>
+      <dd class="col-sm-9">{{ meta.vendedor.nome }} ({{ meta.vendedor.codigo }})</dd>
+      <dt class="col-sm-3">Período</dt>
+      <dd class="col-sm-9">{{ meta.data_inicial|date:"d/m/Y" }} a {{ meta.data_final|date:"d/m/Y" }}</dd>
+      <dt class="col-sm-3">Meta</dt>
+      <dd class="col-sm-9">{{ meta.valor_meta|moeda_br }}</dd>
+    </dl>
+    <form method="post" action="{% url 'meta_excluir' meta.pk %}">
+      {% csrf_token %}
+      <button type="submit" class="btn btn-danger">Excluir meta</button>
+      <a class="btn btn-outline-secondary" href="{% url 'metas' %}">Cancelar</a>
+    </form>
+  </div>
+</div>
+{% endblock %}

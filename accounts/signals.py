@@ -7,7 +7,14 @@ from django.contrib.contenttypes.models import ContentType
 
 GRUPOS = ("leitor", "gestor", "admin")
 
-MODELOS_VENDAS = ("vendedor", "filial", "vendadiariavendedor", "vendadiariafilial")
+MODELOS_VENDAS = (
+    "vendedor",
+    "filial",
+    "vendadiariavendedor",
+    "vendadiariafilial",
+    "metavenda",
+    "produtovencimento",
+)
 
 
 def atribuir_permissoes_grupos(sender, app_config=None, **kwargs) -> None:

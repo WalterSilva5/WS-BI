@@ -1,6 +1,6 @@
 # WS-BI
 
-Painel de Business Intelligence de vendas do ecossistema **Frinex**: dashboard do dia (vendas por vendedor e por filial), relatório de vendas por vendedor por período (dia/mês), atalhos institucionais configuráveis e ETL idempotente do legado `frinexbi`.
+Painel de Business Intelligence de vendas do ecossistema **Frinex**: dashboard do dia (vendas por vendedor e por filial), relatório de vendas por vendedor por período (dia/mês), metas de vendas por vendedor/período, alertas de vencimento de produtos (30 dias), atalhos institucionais configuráveis e ETL idempotente do legado `frinexbi`.
 
 Esta é a reconstrução greenfield do projeto (Django 5.2 LTS + PostgreSQL), executada a partir dos documentos em [`docs/`](docs/):
 
@@ -34,11 +34,12 @@ Esta é a reconstrução greenfield do projeto (Django 5.2 LTS + PostgreSQL), ex
 WS-BI/
 ├── core/                 settings por ambiente, urls, healthz/readyz, logging JSON, middleware, admin restrito
 ├── accounts/             login/logout com rate limit, decorators de RBAC, migração de grupos e permissões
-├── vendas/               models (Vendedor, Filial, VendaDiariaVendedor, VendaDiariaFilial), serviços e ETL
+├── vendas/               models (Vendedor, Filial, VendaDiariaVendedor, VendaDiariaFilial, MetaVenda, ProdutoVencimento),
+│   │                     serviços de agregação/metas/alertas, forms, views, urls e ETL
 │   └── management/commands/importar_legado.py
 ├── relatorios/           dashboard SSR, relatório por vendedor, API JSON v1 e validação de formulário
 ├── integracoes/          cliente HTTP de último pedido (timeout/retry/fallback) e atalhos configuráveis
-├── templates/            templates pt-BR (base, login, dashboard, relatórios, atalhos, erros)
+├── templates/            templates pt-BR (base, login, dashboard, relatórios, vendas/metas e alertas, atalhos, erros)
 ├── static/               CSS/JS próprios + assets vendorizados (Bootstrap, HTMX, ECharts) + ícones
 ├── legacy/               código original preservado apenas como referência (não executar)
 ├── docs/                 diagnóstico, plano, backlog, arquitetura, relatórios e runbook
@@ -72,9 +73,10 @@ Acesse `http://localhost:8000/`. Todos os comandos também podem ser executados 
 
 ### Usuários, grupos e RBAC
 
-- A migração `accounts.0001_grupos_iniciais` cria os grupos `leitor`, `gestor` e `admin`; o sinal `post_migrate` atribui as permissões de leitura (leitor/gestor) e todas as permissões de `vendas` (admin).
+- A migração `accounts.0001_grupos_iniciais` cria os grupos `leitor`, `gestor` e `admin`; o sinal `post_migrate` atribui as permissões de leitura (leitor/gestor) e todas as permissões de `vendas` (admin), incluindo os modelos de metas e produtos com validade.
 - O `/admin/` é restrito a superusuários ou usuários com `is_staff=True` **e** membros do grupo `admin`. Um usuário autenticado sem esse perfil recebe `403`.
 - Para criar um usuário de negócio: crie o usuário no Django Admin (`/admin/`) e adicione-o ao grupo `leitor` ou `gestor`. Usuários sem nenhum desses grupos recebem `403` nas rotas de negócio e nas APIs.
+- **Metas e alertas:** `leitor` visualiza progresso de metas, alertas e lista de produtos; `gestor` e `admin` podem cadastrar/editar/excluir metas e produtos (telas próprias ou `/admin/` para superusuário/staff do grupo `admin`); superusuário acessa tudo.
 - Login em `/login/`, logout via POST em `/logout/`. Há rate limit de login por IP+usuário (configurável; cache local por processo — em múltiplas réplicas use cache compartilhado como Redis).
 - Rotas públicas: `/login/`, `/healthz` e `/readyz` (operacionais). Todo o restante exige autenticação; as APIs respondem `401`/`403` em JSON.
 
@@ -156,6 +158,13 @@ O ETL:
 
 > O ETL real contra o `frinexbi` e a validação do grão/chave (`codigo` × `idvendedor`) ainda dependem de acesso ao banco legado com usuário somente leitura (ver `docs/descoberta-fontes.md`). O comando foi validado com fixtures sintéticas e mock da conexão.
 
+## Metas de vendas e alertas de vencimento
+
+- **Metas (`/metas`):** cadastro por vendedor e período fechado (`data_inicial`/`data_final`, inclusivas) com `valor_meta` em `Decimal(14,2)` > 0. O progresso calcula, no servidor, o realizado somando `VendaDiariaVendedor` do vendedor no período, exibindo realizado, meta, `% atingido` e situação (`Meta atingida`, `Em andamento` ou `Sem vendas no período`). CRUD em `/metas/nova`, `/metas/<id>/editar` e `/metas/<id>/excluir` (restrito a `gestor`/`admin`).
+- **Alertas (`/alertas-vencimento`):** lista itens já vencidos, que vencem hoje e os que vencem em até 30 dias, com classificação (`Vencido há X dias`, `Vence hoje`, `Vence em X dias`); itens com mais de 30 dias aparecem como `OK` na lista completa `/produtos-vencimento`. CRUD em `/produtos-vencimento/novo`, `/produtos-vencimento/<id>/editar` e `/produtos-vencimento/<id>/excluir` (restrito a `gestor`/`admin`).
+- **Premissas (WSBI-17):** como não há catálogo de produtos com validade nem metas no legado/`frinexbi`, o catálogo é local e preenchido manualmente (modelo `ProdutoVencimento`: nome, lote opcional, filial opcional, quantidade >= 1, data de validade), sem importação automática de ERP. A janela de alerta usa 30 dias a partir da data de negócio (`America/Sao_Paulo`). As metas são por vendedor e período; o percentual arredonda em 1 casa half-up e pode passar de 100%.
+- O dashboard (`/`) e o menu principal têm links funcionais para Metas e Alertas, com contagens reais; a rota antiga `/alertas` permanece removida (404).
+
 ## Rodando os testes e verificações
 
 ```bash
@@ -173,7 +182,7 @@ DJANGO_ALLOWED_HOSTS='wsbi.exemplo.com' \
 uv run python manage.py check --deploy
 ```
 
-Cobertura atual: **91%** (125 testes) — inclui modelos/constraints, auth/RBAC/rate limit, API v1, dashboard/relatório SSR, ETL/idempotência/reconciliação, cliente de último pedido com mock, atalhos, headers/logs e higiene de URLs.
+Cobertura atual: **92%** (189 testes) — inclui modelos/constraints, auth/RBAC/rate limit, API v1, dashboard/relatório SSR, metas de vendas (progresso/CRUD/RBAC), alertas de vencimento (classificação 30 dias/CRUD/RBAC), ETL/idempotência/reconciliação, cliente de último pedido com mock, atalhos, headers/logs e higiene de URLs.
 
 ## Docker e Docker Compose
 
@@ -199,7 +208,7 @@ Notas de produção (ver [`docs/runbook-operacao.md`](docs/runbook-operacao.md))
 
 - **Rotação das credenciais legadas e limpeza do histórico Git** (item WSBI-01): exige ação do dono do repositório/banco; `docs/dados.txt` e `legacy/` foram preservados conforme instrução e contêm evidências antigas. Não há segredo novo no código.
 - **Descoberta no `frinexbi` real e contrato real da API de último pedido** (WSBI-03): sem acesso à rede/banco legados neste ambiente; decisões e suposições estão em `docs/descoberta-fontes.md`.
-- **Módulos de alertas de vencimento, metas, ferramentas e opções 2–6 de relatório** (WSBI-17/P2): removidos da UI por ausência de fonte/escopo aprovado; ficam como backlog futuro.
+- **Integração automática de catálogo de produtos/validade e metas com ERP/legado** (WSBI-17/P2): os módulos de metas e alertas foram implementados com catálogo local e premissas documentadas; importação automática e validação de escopo com o negócio ficam para quando houver fonte oficial. Ferramentas e opções 2–6 de relatório permanecem removidas da UI.
 - **Backup automático, restore testado, Nginx/TLS, pipeline de publicação em registry e cutover/descomissionamento** (WSBI-20/22): procedimentos documentados no runbook; execução depende da infraestrutura de homologação/produção.
 - **Testes E2E em navegador (Playwright)**: não executados neste ambiente sem browser; os fluxos de login, dashboard, relatório e atalhos estão cobertos por testes de integração Django (cliente HTTP + templates + JS estático verificado). Recomenda-se adicionar Playwright no CI de homologação.
 

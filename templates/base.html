@@ -31,6 +31,14 @@
                  href="{% url 'relatorios' %}">Relatórios</a>
             </li>
             <li class="nav-item">
+              <a class="nav-link{% if request.resolver_match.url_name == 'metas' or request.resolver_match.url_name == 'meta_criar' or request.resolver_match.url_name == 'meta_editar' or request.resolver_match.url_name == 'meta_excluir' %} active{% endif %}"
+                 href="{% url 'metas' %}">Metas</a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link{% if request.resolver_match.url_name == 'alertas_vencimento' or request.resolver_match.url_name == 'produtos_vencimento' or request.resolver_match.url_name == 'produto_criar' or request.resolver_match.url_name == 'produto_editar' or request.resolver_match.url_name == 'produto_excluir' %} active{% endif %}"
+                 href="{% url 'alertas_vencimento' %}">Alertas</a>
+            </li>
+            <li class="nav-item">
               <a class="nav-link{% if request.resolver_match.url_name == 'atalhos' %} active{% endif %}"
                  href="{% url 'atalhos' %}">Atalhos</a>
             </li>

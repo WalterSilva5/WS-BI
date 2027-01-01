@@ -9,6 +9,7 @@ from django.http import JsonResponse
 from django.urls import reverse
 
 PERFIS_NEGOCIO = ("leitor", "gestor", "admin")
+PERFIS_GESTAO = ("gestor", "admin")
 
 
 def _eh_api(request) -> bool:
@@ -48,6 +49,31 @@ def perfil_negocio(view_func):
             return view_func(request, *args, **kwargs)
         return _negado(
             request, 403, "Seu usuário não possui perfil de acesso ao WS-BI.", "sem_perfil"
+        )
+
+    return wrapper
+
+
+def pode_gerenciar(usuario) -> bool:
+    """Indica se o usuário pode cadastrar/editar/excluir metas e produtos."""
+    if not usuario.is_authenticated:
+        return False
+    return usuario.is_superuser or usuario.groups.filter(name__in=PERFIS_GESTAO).exists()
+
+
+def perfil_gestao(view_func):
+    """Exige perfil de gestão (grupos gestor/admin ou superusuário)."""
+
+    @wraps(view_func)
+    @perfil_negocio
+    def wrapper(request, *args, **kwargs):
+        if pode_gerenciar(request.user):
+            return view_func(request, *args, **kwargs)
+        return _negado(
+            request,
+            403,
+            "Seu usuário não possui permissão para gerenciar este recurso.",
+            "sem_permissao",
         )
 
     return wrapper

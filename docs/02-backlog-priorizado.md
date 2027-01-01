@@ -150,7 +150,7 @@
 | **Fase / prioridade** | F2 · P1 |
 | **Estimativa** | P — 2 dias |
 | **Dependências** | WSBI-03, WSBI-07, WSBI-12 |
-| **Status** | Concluído (placeholders/formulários para `relatorio_do_produto` e botões `teste` removidos; alertas/metas ficam fora da UI até decisão de produto em WSBI-17) |
+| **Status** | Concluído (placeholders/formulários para `relatorio_do_produto` e botões `teste` removidos; alertas/metas foram depois implementados em WSBI-17 com telas próprias) |
 | **Critérios de aceite** | 1) Nenhum formulário do dashboard aponta para rota inexistente `relatorio_do_produto` (`index.html:26-54`). 2) Itens sem fonte/escopo aprovado em WSBI-03 são removidos da UI ou exibidos como “em breve” sem botões de teste (`teste 1..4`); itens aprovados são detalhados em WSBI-17. 3) Teste E2E garante zero links/formulários quebrados no dashboard. |
 
 ---
@@ -194,7 +194,7 @@
 | **Fase / prioridade** | F4 · P2 |
 | **Estimativa** | M — 3 dias |
 | **Dependências** | WSBI-03, WSBI-08 |
-| **Status** | Pendente (P2 — decisão de produto e fonte de dados; módulos removidos da UI conforme critério alternativo; models/ETL de alertas e metas não criados) |
+| **Status** | Concluído (metas por vendedor/período com progresso sobre `VendaDiariaVendedor` e catálogo local de produtos com validade + tela de alertas de 30 dias; premissas adotadas: catálogo local, filial opcional, gestão restrita a `gestor`/`admin` e leitura para `leitor`; detalhes e evidências em `docs/04-relatorio-execucao.md`, seção 10) |
 | **Critérios de aceite** | 1) Escopo e fonte de dados formalmente aprovados em WSBI-03; se aprovados, models/ETL/consultas e tela “Alertas” com testes (produtos vencendo em 30 dias, metas por vendedor/período). 2) Se não aprovados, módulos e placeholders removidos da UI e documentados como fora de escopo. 3) Nenhum botão de teste ou dado mockado permanece em produção. |
 
 | Campo | WSBI-18 |
@@ -270,13 +270,13 @@ Execução da reconstrução registrada em `docs/04-relatorio-execucao.md`. Resu
 | WSBI-14 | F3 | P0 | Concluído |
 | WSBI-15 | F3 | P1 | Concluído (E2E Playwright pendente de ambiente com navegador) |
 | WSBI-16 | F3 | P1 | Concluído (medição EXPLAIN/p95 em PostgreSQL de homologação pendente) |
-| WSBI-17 | F4 | P2 | Pendente — decisão de produto/fonte; removido da UI |
+| WSBI-17 | F4 | P2 | Concluído — metas e alertas de vencimento implementados com dados locais (premissas na seção 10 do relatório de execução) |
 | WSBI-18 | F4 | P2 | Concluído |
 | WSBI-19 | F4 | P2 | Concluído |
 | WSBI-20 | F5 | P0 | Parcial — código/containers validados; Nginx/TLS, backup/restore real e registry pendem de infraestrutura |
 | WSBI-21 | F5 | P1 | Parcial — controles técnicos implementados; monitoramento central e política LGPD formal pendem de infraestrutura/jurídico |
 | WSBI-22 | F5 | P0 | Pendente — cutover/descomissionamento dependem de ambientes reais e aprovação; runbook e redirecionamento de rota legada do relatório preparados |
 
-**Itens P0/P1 do MVP (F0–F3 + F5):** todos implementados no código e validados localmente (125 testes em SQLite e PostgreSQL 18, `ruff` limpo, `check`/`check --deploy` limpos, `makemigrations --check` limpo, build Docker e `docker compose up` com `/healthz` e `/readyz` 200). As pendências P0/P1 remanescentes são operacionais/ambientais (acesso ao `frinexbi`/API real, rotação de credenciais legadas, infraestrutura de produção/backup/cutover), não de implementação de aplicação.
+**Itens P0/P1 do MVP (F0–F3 + F5):** todos implementados no código e validados localmente (125 testes em SQLite e PostgreSQL 18, `ruff` limpo, `check`/`check --deploy` limpos, `makemigrations --check` limpo, build Docker e `docker compose up` com `/healthz` e `/readyz` 200; após a continuidade do WSBI-17 a suíte está em **189 testes** e **92%** de cobertura — ver seção 10 do relatório de execução). As pendências P0/P1 remanescentes são operacionais/ambientais (acesso ao `frinexbi`/API real, rotação de credenciais legadas, infraestrutura de produção/backup/cutover), não de implementação de aplicação.
 
-**P2 baratos concluídos:** WSBI-18 (atalhos configuráveis) e WSBI-19 (limpeza de navegação/rotas vazias). **P2 pendente:** WSBI-17 (alertas/metas exige decisão de produto e fonte de dados).
+**P2 concluídos:** WSBI-17 (metas de vendas e alertas de vencimento de produtos, com premissas de fonte local documentadas na seção 10 do relatório de execução), WSBI-18 (atalhos configuráveis) e WSBI-19 (limpeza de navegação/rotas vazias). Não restam itens P2 pendentes no backlog.
